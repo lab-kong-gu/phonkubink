@@ -105,6 +105,27 @@ export async function advanceOrder(formData: FormData) {
   revalidatePath("/tickets");
 }
 
+// กดบัตรไม่ได้ — the shop couldn't press/buy the ticket. The order leaves the
+// happy path and enters the refund track, branched by how the customer chose
+// to pay the ticket price:
+//   7-11 → AWAITING_CUSTOMER_REFUND (รอลูกค้าโอนเงินคืนให้ร้าน)
+//   QR   → AWAITING_DOWN_REFUND     (รอร้านคืนเงินดาวน์ให้ลูกค้า)
+// The follow-up confirm buttons go through advanceOrder (see nextStatus).
+export async function ticketPressFailed(formData: FormData) {
+  await requireAdmin();
+  const id = (formData.get("id") ?? "").toString();
+  const order = await prisma.order.findUnique({ where: { id } });
+  if (!order || order.status !== "AWAITING_TICKET") return;
+
+  const isSevenEleven = /7\s*-?\s*(11|eleven)|เซเว่น/i.test(order.paymentMethod ?? "");
+  const next = isSevenEleven ? "AWAITING_CUSTOMER_REFUND" : "AWAITING_DOWN_REFUND";
+  await prisma.order.update({ where: { id }, data: { status: next as never } });
+
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  revalidatePath("/tickets");
+}
+
 export async function cancelOrderAdmin(formData: FormData) {
   await requireAdmin();
   const id = (formData.get("id") ?? "").toString();

@@ -6,59 +6,100 @@ import { baht, remainingAmount } from "@/lib/money";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { IconPin, IconCalendar, IconX, IconEdit } from "../_components/icons";
 import { cancelOrder, updateOrderPlan } from "./actions";
-import { orderStatusLabel, orderTimeline, TIMELINE_STEPS, isIssued } from "@/lib/orderStatus";
+import {
+  orderStatusLabel,
+  orderTimeline,
+  TIMELINE_STEPS,
+  isIssued,
+  isTicketFailed,
+  isCancelled,
+  customerNextAction,
+  installmentStatusLabel,
+} from "@/lib/orderStatus";
 
-// Booking-flow timeline shown on each ticket card — the same 7 checkpoints as
-// the admin side (see TIMELINE_STEPS in lib/orderStatus).
+// Booking-flow progress shown on each ticket card — the same 7 checkpoints as
+// the admin side (see TIMELINE_STEPS in lib/orderStatus), but rewritten for
+// customers: a "ขั้นที่ X จาก 7" bar they can read at a glance on a phone,
+// with the full checklist tucked behind a details toggle. The old 7-column
+// dot row squeezed 10px labels side-by-side and was unreadable on mobile.
 function StatusTimeline({ status, allPaid }: { status: string; allPaid: boolean }) {
   const tl = orderTimeline(status, allPaid);
+  const total = TIMELINE_STEPS.length;
+  const stepNo = Math.min(tl.done + (tl.done < total ? 1 : 0), total);
+  const pct = Math.round((tl.done / total) * 100);
+
   return (
-    <div className="mt-4 rounded-xl bg-slate-50 px-2 py-3">
-      <div className="grid grid-cols-7">
-        {TIMELINE_STEPS.map((label, i) => {
-          const done = !tl.cancelled && i < tl.done;
-          const current = !tl.cancelled && i === tl.done && tl.done < TIMELINE_STEPS.length;
-          return (
-            <div key={label} className="flex flex-col items-center">
-              <div className="flex w-full items-center">
-                {/* connector into this checkpoint (hidden on the first) */}
-                <span
-                  className={`h-0.5 flex-1 ${i === 0 ? "opacity-0" : done ? "bg-brand-pink" : "bg-slate-200"}`}
-                />
-                <span
-                  className={`h-3 w-3 shrink-0 rounded-full ${
-                    done
-                      ? "bg-brand-pink"
-                      : current
-                        ? "border-2 border-brand-pink bg-white"
-                        : "border-2 border-slate-200 bg-white"
-                  }`}
-                />
-                {/* connector out of this checkpoint (hidden on the last) */}
-                <span
-                  className={`h-0.5 flex-1 ${
-                    i === TIMELINE_STEPS.length - 1
-                      ? "opacity-0"
-                      : !tl.cancelled && i + 1 < tl.done
-                        ? "bg-brand-pink"
-                        : "bg-slate-200"
-                  }`}
-                />
-              </div>
-              <span
-                className={`mt-1.5 px-0.5 text-center text-[10px] leading-tight ${
-                  done || current ? "font-medium text-brand-navy" : "text-slate-400"
-                }`}
-              >
-                {label}
-              </span>
-            </div>
-          );
-        })}
+    <div className="mt-4 rounded-xl bg-slate-50 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className={`text-xs font-semibold ${tl.cancelled ? "text-rose-500" : "text-brand-navy"}`}>
+          {tl.cancelled ? tl.label : `ขั้นที่ ${stepNo} จาก ${total} · ${TIMELINE_STEPS[stepNo - 1]}`}
+        </p>
+        <span className="shrink-0 text-[11px] text-slate-400">{pct}%</span>
       </div>
-      <p className={`mt-2 text-center text-xs ${tl.cancelled ? "text-rose-500" : "text-slate-500"}`}>
-        {tl.label}
+
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+        <div
+          className={`h-full rounded-full ${tl.cancelled ? "bg-rose-300" : "bg-brand-pink"}`}
+          style={{ width: `${tl.cancelled ? 100 : Math.max(pct, 4)}%` }}
+        />
+      </div>
+
+      {!tl.cancelled ? <p className="mt-2 text-xs text-slate-500">{tl.label}</p> : null}
+
+      <details className="mt-2 group">
+        <summary className="cursor-pointer list-none text-[11px] text-slate-400 hover:text-brand-pink">
+          ดูขั้นตอนทั้งหมด
+        </summary>
+        <ol className="mt-2 space-y-1.5">
+          {TIMELINE_STEPS.map((label, i) => {
+            const done = !tl.cancelled && i < tl.done;
+            const current = !tl.cancelled && i === tl.done && tl.done < total;
+            return (
+              <li key={label} className="flex items-center gap-2">
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                    done
+                      ? "bg-brand-pink text-white"
+                      : current
+                        ? "border-2 border-brand-pink bg-white text-brand-pink"
+                        : "border border-slate-200 bg-white text-slate-300"
+                  }`}
+                >
+                  {done ? "✓" : i + 1}
+                </span>
+                <span
+                  className={`text-xs ${
+                    current ? "font-semibold text-brand-navy" : done ? "text-brand-navy" : "text-slate-400"
+                  }`}
+                >
+                  {label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </details>
+    </div>
+  );
+}
+
+// "สิ่งที่ต้องทำตอนนี้" — the single clearest thing the customer should do,
+// so they don't have to decode the status badge themselves.
+function NextActionCard({ status, hasOpenInstallment }: { status: string; hasOpenInstallment: boolean }) {
+  const a = customerNextAction(status, { hasOpenInstallment });
+  return (
+    <div
+      className={`mt-3 rounded-xl border p-3 ${
+        a.waiting ? "border-slate-200 bg-slate-50" : "border-brand-pink/30 bg-[#FCE7F1]/50"
+      }`}
+    >
+      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+        {a.waiting ? "สถานะตอนนี้" : "สิ่งที่ต้องทำตอนนี้"}
       </p>
+      <p className={`mt-0.5 text-sm font-semibold ${a.waiting ? "text-brand-navy" : "text-brand-pink"}`}>
+        {a.title}
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-slate-600">{a.detail}</p>
     </div>
   );
 }
@@ -100,7 +141,7 @@ export default async function Tickets() {
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {orders.map((o) => {
             const st = orderStatusLabel(o.status);
-            const canCancel = o.status !== "CANCELLED" && o.status !== "COMPLETED";
+            const canCancel = o.status !== "CANCELLED" && o.status !== "COMPLETED" && !isTicketFailed(o.status);
             const weeklyInstallments = o.installments.filter((i) => !i.isDownPayment);
             const everyDays =
               weeklyInstallments.length >= 2
@@ -116,7 +157,18 @@ export default async function Tickets() {
               o.status !== "CANCELLED" &&
               o.status !== "COMPLETED" &&
               o.status !== "TICKET_ISSUED" &&
+              !isTicketFailed(o.status) &&
               weeklyInstallments.every((i) => parseFloat(String(i.amountPaid)) <= 0);
+
+            // Payment progress — what the customer actually wants to know:
+            // how much is paid, how much is left, and when the next งวด is due.
+            const paidTotal = o.installments.reduce((s, i) => s + parseFloat(String(i.amountPaid ?? 0)), 0);
+            const grandTotal = parseFloat(String(o.totalAmount));
+            const outstanding = Math.max(0, Math.round((grandTotal - paidTotal) * 100) / 100);
+            const paidPct = grandTotal > 0 ? Math.min(100, Math.round((paidTotal / grandTotal) * 100)) : 0;
+            const paidWeeks = weeklyInstallments.filter((i) => i.status === "PAID").length;
+            const nextUnpaid = o.installments.find((i) => i.status !== "PAID");
+            const hasOpenInstallment = Boolean(nextUnpaid);
             return (
               <div key={o.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex gap-4">
@@ -143,8 +195,9 @@ export default async function Tickets() {
                   </div>
                 </div>
 
-                {/* Booking-progress timeline (line + circle per checkpoint) */}
+                {/* Booking progress + the single next thing to do */}
                 <StatusTimeline status={o.status} allPaid={o.installments.every((i) => i.status === "PAID")} />
+                <NextActionCard status={o.status} hasOpenInstallment={hasOpenInstallment} />
 
                 {o.status === "DOCS_REJECTED" && o.docsRejectionReason ? (
                   <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
@@ -165,6 +218,41 @@ export default async function Tickets() {
                     <p className="font-semibold text-brand-navy">{baht(o.totalAmount)}</p>
                   </div>
                 </div>
+
+                {/* Money progress — paid vs. outstanding, plus the next due date */}
+                {!isCancelled(o.status) ? (
+                  <div className="mt-3 rounded-xl border border-slate-200 p-3">
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="text-slate-500">
+                        ชำระแล้ว <span className="font-semibold text-brand-navy">{baht(paidTotal)}</span>
+                      </span>
+                      <span className="text-slate-500">
+                        คงเหลือ <span className="font-semibold text-brand-pink">{baht(outstanding)}</span>
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-green-500" style={{ width: `${paidPct}%` }} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                      <span>
+                        ผ่อนแล้ว {paidWeeks}/{weeklyInstallments.length} งวด
+                      </span>
+                      {nextUnpaid ? (
+                        <span>
+                          ครบกำหนดถัดไป ·{" "}
+                          <span className="font-medium text-brand-navy">
+                            {!nextUnpaid.isDownPayment && !isIssued(o.status)
+                              ? "หลังออกบัตร"
+                              : fmtDate(nextUnpaid.dueDate)}
+                          </span>{" "}
+                          · {baht(remainingAmount(nextUnpaid.amount, nextUnpaid.amountPaid))}
+                        </span>
+                      ) : (
+                        <span className="font-medium text-green-600">ไม่มียอดค้างชำระ</span>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
 
                 <div className="mt-3 flex gap-2">
                   {canCancel ? (
@@ -265,14 +353,12 @@ export default async function Tickets() {
                                 : fmtDate(it.dueDate)}
                             </td>
                             <td className="py-1.5 text-right text-brand-navy">{baht(it.amount)}</td>
-                            <td className="py-1.5 text-right text-slate-400">
-                              {it.status === "PAID" ? (
-                                "ชำระแล้ว"
-                              ) : it.status === "PARTIAL" ? (
-                                `จ่ายแล้ว ${baht(it.amountPaid)} · คงเหลือ ${baht(remainingAmount(it.amount, it.amountPaid))}`
-                              ) : (
-                                it.status
-                              )}
+                            <td
+                              className={`py-1.5 text-right ${installmentStatusLabel(it.status).cls}`}
+                            >
+                              {it.status === "PARTIAL"
+                                ? `จ่ายแล้ว ${baht(it.amountPaid)} · คงเหลือ ${baht(remainingAmount(it.amount, it.amountPaid))}`
+                                : installmentStatusLabel(it.status).label}
                             </td>
                           </tr>
                         );

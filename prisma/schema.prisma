@@ -45,7 +45,7 @@ model Concert {
   status      ConcertStatus @default(DRAFT)
 
   // Admin-editable, per-concert option lists shown on the booking form.
-  ticketMethods  String[] @default(["กดเอง", "จ้างร้านอื่นกด", "จ้างร้านผ่อนกดบัตร"]) // วิธีการกดบัตร options (customer picks one)
+  ticketMethods  String[] @default(["กดเอง", "จ้างร้านอื่นกด", "จ้างร้านผ่อนกดบัตร", "จองคิวกดบัตร"]) // วิธีการกดบัตร options (customer picks one)
   paymentMethods String[] @default(["thaiqr", "ลูกค้าชำระเองที่เคาเตอร์"]) // วิธีชำระค่าบัตร options (customer picks one)
 
   createdAt   DateTime      @default(now())
@@ -237,7 +237,12 @@ enum OrderStatus {
   DOCS_REJECTED // เอกสารไม่ผ่าน (admin rejected — see docsRejectionReason, customer must resubmit)
   AWAITING_DOWNPAYMENT // รอชำระเงินดาวน์ (docs approved — pay the rest of the down payment)
   AWAITING_TICKET // รอกดบัตร (down payment complete — shop presses/buys the ticket)
-  TICKET_ISSUED // ออกบัตรแล้ว (ticket issued — weekly งวด plan starts)
+  TICKET_ISSUED // ออกบัตรแล้ว (กดบัตรได้ — weekly งวด plan starts)
+  // กดบัตรไม่ได้ (ticket press failed) — refund track, branched by paymentMethod:
+  AWAITING_CUSTOMER_REFUND // 7-11: รอลูกค้าโอนเงินคืนให้ร้าน
+  CUSTOMER_REFUNDED // 7-11: ลูกค้าโอนเงินคืนแล้ว (จบ)
+  AWAITING_DOWN_REFUND // QR: รอร้านคืนเงินดาวน์ให้ลูกค้า
+  DOWN_REFUNDED // QR: คืนเงินดาวน์แล้ว (จบ)
   CANCELLED // ยกเลิก
   // legacy (kept so old rows stay valid)
   DOCS_APPROVED

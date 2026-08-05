@@ -11,10 +11,14 @@ import {
   isCancelled,
   isAwaitingDocsReview,
   isDocsRejected,
+  isAwaitingRefund,
+  isTicketFailed,
+  nextActionLabel,
 } from "@/lib/orderStatus";
 import { IconSearch } from "../../_components/icons";
 import {
   advanceOrder,
+  ticketPressFailed,
   cancelOrderAdmin,
   approveDocsOrder,
   rejectDocsOrder,
@@ -318,7 +322,7 @@ export default async function AdminOrders({
                     ) : null}
                     {/* Manual slip confirmation — admin checked the transfer
                         slip in LINE chat and credits the next open งวด. */}
-                    {!isCancelled(o.status) && nextInst && slipAmount > 0.001 && slipLabel ? (
+                    {!isCancelled(o.status) && !isTicketFailed(o.status) && nextInst && slipAmount > 0.001 && slipLabel ? (
                       <form action={confirmSlipPayment}>
                         <input type="hidden" name="id" value={o.id} />
                         <button className="rounded-lg bg-brand-pink px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
@@ -327,10 +331,28 @@ export default async function AdminOrders({
                       </form>
                     ) : null}
                     {o.status === "AWAITING_TICKET" ? (
+                      <>
+                        <form action={advanceOrder}>
+                          <input type="hidden" name="id" value={o.id} />
+                          <button className="rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                            กดบัตรได้ · ออกบัตร
+                          </button>
+                        </form>
+                        <form action={ticketPressFailed}>
+                          <input type="hidden" name="id" value={o.id} />
+                          <button className="rounded-lg border border-orange-200 px-3 py-1.5 text-xs font-medium text-orange-700 hover:bg-orange-50">
+                            กดบัตรไม่ได้
+                          </button>
+                        </form>
+                      </>
+                    ) : null}
+                    {/* Refund track (กดบัตรไม่ได้) — admin confirms the money
+                        moved: 7-11 = ลูกค้าโอนคืนร้าน, QR = ร้านคืนเงินดาวน์. */}
+                    {isAwaitingRefund(o.status) ? (
                       <form action={advanceOrder}>
                         <input type="hidden" name="id" value={o.id} />
-                        <button className="rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
-                          ออกบัตร
+                        <button className="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                          {nextActionLabel(o.status)}
                         </button>
                       </form>
                     ) : null}

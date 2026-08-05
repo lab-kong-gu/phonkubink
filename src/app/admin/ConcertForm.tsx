@@ -1,5 +1,6 @@
 // Shared add/edit concert form. Server Component — posts to a Server Action.
 import type { Concert } from "@prisma/client";
+import { DEFAULT_TICKET_METHODS } from "@/lib/bookingOptions";
 
 const STATUSES = ["DRAFT", "PUBLISHED", "SOLD_OUT", "CANCELLED"] as const;
 
@@ -94,11 +95,13 @@ export default function ConcertForm({
             <label className={labelCls}>วิธีการกดบัตร (บรรทัดละ 1 ตัวเลือก)</label>
             <textarea
               name="ticketMethods"
-              rows={3}
+              rows={4}
               defaultValue={concert.ticketMethods.join("\n")}
               className={inputCls}
             />
-            <p className="mt-1 text-xs text-slate-400">ลูกค้าเลือกได้ 1 ข้อ</p>
+            <p className="mt-1 text-xs text-slate-400">
+              ลูกค้าเลือกได้ 1 ข้อ · ตัวเลือกมาตรฐาน: {DEFAULT_TICKET_METHODS.join(" / ")}
+            </p>
           </div>
           <div>
             <label className={labelCls}>วิธีชำระค่าบัตร (บรรทัดละ 1 ตัวเลือก)</label>
