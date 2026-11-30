@@ -61,11 +61,17 @@ export default function PricingTable({ concertId, initial }: { concertId: string
       setMessage(`กรอกยอดผ่อนอย่างน้อยหนึ่งโซนในคอลัมน์ ${emptyColumn} สัปดาห์ หรือลบคอลัมน์นี้ก่อนบันทึก`);
       return;
     }
+    const controller = new AbortController();
+    // The database transaction may take up to 30 seconds. Give the response time
+    // to arrive, then release the editor even if the connection never finishes.
+    const timeout = window.setTimeout(() => controller.abort(), 45000);
+    setMessage("");
     setSaving(true);
     try {
       const data = rows.map(row => ({ ...row, plans: row.plans.filter(p => p.amount !== "") }));
       const response = await fetch(`/admin/concerts/${concertId}/pricing`, {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ version: saved.version, rows: data }),
       });
@@ -74,11 +80,12 @@ export default function PricingTable({ concertId, initial }: { concertId: string
       if (result.ok) {
         setSaved(result.snapshot);
         reset(result.snapshot);
-        setMessage("บันทึกตารางแล้ว");
+        setMessage("บันทึกตารางแล้ว แก้ไขช่องราคาหรือเพิ่มแถวต่อได้เลย");
       } else setMessage(result.message);
     } catch {
-      setMessage("ติดต่อเซิร์ฟเวอร์ไม่ได้ ข้อมูลที่กรอกยังอยู่ กรุณาลองอีกครั้ง");
+      setMessage("ยังยืนยันผลการบันทึกไม่ได้ ข้อมูลที่กรอกยังอยู่ เปิดหน้านี้ในแท็บใหม่เพื่อตรวจยอดที่บันทึกไว้");
     } finally {
+      window.clearTimeout(timeout);
       setSaving(false);
     }
   }
@@ -156,10 +163,10 @@ export default function PricingTable({ concertId, initial }: { concertId: string
           }])}>+ เพิ่มแถวโซน</button>
           <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
             <button type="submit" disabled={!dirty || saving} className="rounded-lg bg-brand-pink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-              {saving ? "กำลังบันทึก…" : "บันทึกตาราง"}
+              {saving ? "กำลังบันทึก…" : !dirty && saved.rows.length ? "✓ บันทึกแล้ว" : "บันทึกตาราง"}
             </button>
             {dirty && <button type="button" className="text-sm text-slate-600 hover:underline" onClick={() => reset(saved)}>คืนค่าก่อนแก้ไข</button>}
-            <span role="status" className="text-sm text-slate-600">{message || (dirty ? "ยังไม่ได้บันทึก" : "")}</span>
+            <span role="status" className="text-sm text-slate-600">{saving ? "กำลังส่งราคา กรุณารอสักครู่" : message || (dirty ? "ยังไม่ได้บันทึก" : "")}</span>
           </div>
         </fieldset>
       </form>
