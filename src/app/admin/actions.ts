@@ -16,12 +16,6 @@ function dateOrNull(v: FormDataEntryValue | null): Date | null {
   const s = (v ?? "").toString().trim();
   return s ? new Date(s) : null;
 }
-function money(v: FormDataEntryValue | null): string {
-  return (v ?? "0").toString().trim() || "0";
-}
-function int(v: FormDataEntryValue | null): number {
-  return parseInt((v ?? "0").toString(), 10) || 0;
-}
 // Split a textarea (one option per line) into a trimmed, de-blanked list.
 function lines(v: FormDataEntryValue | null): string[] {
   return (v ?? "")
@@ -96,55 +90,4 @@ export async function removeBanner(formData: FormData) {
   if (path) await deleteBannerFile(path);
   revalidatePath("/admin/banners");
   revalidatePath("/dashboard");
-}
-
-// ── Tiers (seat zones) ──
-export async function createTier(formData: FormData) {
-  await requireAdmin();
-  const concertId = (formData.get("concertId") ?? "").toString();
-  const price = money(formData.get("price"));
-  // Zone name is optional — fall back to the price as the label.
-  const name =
-    (formData.get("name") ?? "").toString().trim() ||
-    `฿${Number(price).toLocaleString("th-TH")}`;
-  await prisma.ticketTier.create({
-    data: {
-      concertId,
-      name,
-      price,
-      downAmount: money(formData.get("downAmount")),
-      sortOrder: int(formData.get("sortOrder")),
-    },
-  });
-  revalidatePath(`/admin/concerts/${concertId}`);
-}
-
-export async function deleteTier(formData: FormData) {
-  await requireAdmin();
-  const id = (formData.get("id") ?? "").toString();
-  const concertId = (formData.get("concertId") ?? "").toString();
-  await prisma.ticketTier.delete({ where: { id } });
-  revalidatePath(`/admin/concerts/${concertId}`);
-}
-
-// ── Installment cells (weekly amount for a tier × length) ──
-export async function addPlan(formData: FormData) {
-  await requireAdmin();
-  const concertId = (formData.get("concertId") ?? "").toString();
-  await prisma.installmentPlan.create({
-    data: {
-      tierId: (formData.get("tierId") ?? "").toString(),
-      weeks: int(formData.get("weeks")),
-      weeklyAmount: money(formData.get("weeklyAmount")),
-    },
-  });
-  revalidatePath(`/admin/concerts/${concertId}`);
-}
-
-export async function deletePlan(formData: FormData) {
-  await requireAdmin();
-  const id = (formData.get("id") ?? "").toString();
-  const concertId = (formData.get("concertId") ?? "").toString();
-  await prisma.installmentPlan.delete({ where: { id } });
-  revalidatePath(`/admin/concerts/${concertId}`);
 }

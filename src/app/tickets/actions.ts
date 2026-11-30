@@ -51,7 +51,7 @@ export async function updateOrderPlan(formData: FormData) {
     where: { id: planId },
     include: { tier: { include: { concert: true } } },
   });
-  if (!plan || !plan.isActive || plan.tier.concertId !== order.concertId) {
+  if (!plan || !plan.isActive || !plan.tier.isActive || plan.tier.concertId !== order.concertId) {
     redirect("/tickets");
   }
 

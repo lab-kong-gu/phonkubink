@@ -13,7 +13,6 @@ export default async function Concerts() {
     orderBy: { eventDate: "asc" },
     include: {
       tiers: { where: { isActive: true }, select: { price: true } },
-      _count: { select: { tiers: true } },
     },
   });
 
@@ -51,7 +50,7 @@ export default async function Concerts() {
                 <div className="mt-3 flex items-center justify-between">
                   <span className="text-sm font-semibold text-brand-pink">
                     เริ่มต้น {baht(c.tiers.length ? Math.min(...c.tiers.map((t) => Number(t.price))) : 0)} ·{" "}
-                    {c._count.tiers} โซน
+                    {c.tiers.length} โซน
                   </span>
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-[#FCE7F1] text-brand-pink group-hover:bg-brand-pink group-hover:text-white">
                     <IconArrowRight className="h-4 w-4" />

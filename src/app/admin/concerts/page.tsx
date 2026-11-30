@@ -18,7 +18,7 @@ export default async function AdminConcerts() {
   const concerts = await prisma.concert.findMany({
     orderBy: { createdAt: "desc" },
     include: {
-      _count: { select: { tiers: true, orders: true } },
+      _count: { select: { tiers: { where: { isActive: true } }, orders: true } },
       orders: {
         where: { status: { not: "CANCELLED" } },
         select: { installments: { select: { amountPaid: true } } },
