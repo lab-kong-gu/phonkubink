@@ -31,7 +31,7 @@ export default function Sidebar({
   isAdmin = false,
 }: {
   active: NavKey;
-  user: { displayName: string | null; email: string | null; pictureUrl: string | null };
+  user: { displayName: string | null; email: string | null; pictureUrl: string | null } | null;
   isAdmin?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -44,7 +44,7 @@ export default function Sidebar({
     </div>
   );
 
-  const UserCard = (
+  const UserCard = user ? (
     <div className="mt-auto border-t border-white/10 p-4">
       <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
         {user.pictureUrl ? (
@@ -75,11 +75,23 @@ export default function Sidebar({
         <IconLogout className="h-5 w-5" /> ออกจากระบบ
       </a>
     </div>
+  ) : (
+    <div className="mt-auto border-t border-white/10 p-4">
+      <a
+        href="/api/auth/line/login"
+        className="flex min-h-12 items-center rounded-xl bg-[#06C755] font-semibold text-white hover:bg-[#06B14C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        <span className="grid h-12 w-12 shrink-0 place-items-center border-r border-black/[.08]">
+          <img src="/line-login.png" alt="" width={44} height={44} />
+        </span>
+        <span className="flex-1 px-3 text-center text-sm">ล็อกอินด้วย LINE</span>
+      </a>
+    </div>
   );
 
   const NavLinks = (
     <nav className="flex flex-col gap-1 px-3">
-      {NAV.map(({ key, href, label, Icon }) => {
+      {NAV.filter((item) => user || item.key !== "tickets").map(({ key, href, label, Icon }) => {
         const isActive = key === active;
         return (
           <Link
@@ -122,7 +134,7 @@ export default function Sidebar({
       {/* Sidebar drawer / fixed */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#15213C] transition-transform lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
+          open ? "visible translate-x-0" : "invisible -translate-x-full lg:visible"
         }`}
       >
         <div className="flex items-center justify-between lg:block">

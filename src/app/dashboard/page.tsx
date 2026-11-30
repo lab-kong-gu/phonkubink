@@ -1,7 +1,7 @@
 import Link from "next/link";
 import AppShell from "../_components/AppShell";
 import HeroCarousel from "../_components/HeroCarousel";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { baht } from "@/lib/money";
 import { fmtDate, fmtTime, daysUntil } from "@/lib/format";
@@ -11,7 +11,7 @@ import { listBanners } from "@/lib/storage";
 export const dynamic = "force-dynamic";
 
 export default async function Dashboard() {
-  const user = await requireUser();
+  const user = await getCurrentUser();
   const [concerts, orders, banners] = await Promise.all([
     prisma.concert.findMany({
       where: { status: "PUBLISHED" },
@@ -19,7 +19,7 @@ export default async function Dashboard() {
       take: 8,
       include: { tiers: { where: { isActive: true }, select: { price: true } } },
     }),
-    prisma.order.findMany({ where: { lineUserId: user.lineUserId }, include: { concert: true } }),
+    user ? prisma.order.findMany({ where: { lineUserId: user.lineUserId }, select: { status: true } }) : [],
     listBanners(),
   ]);
 
@@ -31,7 +31,7 @@ export default async function Dashboard() {
   const upcomingTickets = total - cancelled - completed;
 
   return (
-    <AppShell active="dashboard">
+    <AppShell active="dashboard" allowGuest>
       {/* Search bar (moved to top) */}
       <Link
         href="/concerts"
@@ -114,7 +114,7 @@ export default async function Dashboard() {
       </section>
 
       {/* Upcoming + My Tickets */}
-      <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className={`mt-8 grid grid-cols-1 gap-6 ${user ? "lg:grid-cols-2" : ""}`}>
         <div className="rounded-2xl bg-[#FCE7F1]/60 p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-bold text-brand-navy">คอนเสิร์ตที่กำลังจะมาถึง</h3>
@@ -149,35 +149,37 @@ export default async function Dashboard() {
           )}
         </div>
 
-        <div className="rounded-2xl bg-[#FCE7F1]/60 p-5">
-          <h3 className="mb-3 font-bold text-brand-navy">ตั๋วของฉัน</h3>
-          <div className="flex items-center justify-between rounded-xl bg-white p-4">
-            <div>
-              <p className="text-3xl font-extrabold text-brand-navy">{total}</p>
-              <p className="text-xs text-slate-500">การจองทั้งหมด</p>
+        {user && (
+          <div className="rounded-2xl bg-[#FCE7F1]/60 p-5">
+            <h3 className="mb-3 font-bold text-brand-navy">ตั๋วของฉัน</h3>
+            <div className="flex items-center justify-between rounded-xl bg-white p-4">
+              <div>
+                <p className="text-3xl font-extrabold text-brand-navy">{total}</p>
+                <p className="text-xs text-slate-500">การจองทั้งหมด</p>
+              </div>
+              <Link
+                href="/tickets"
+                className="flex items-center gap-1 rounded-lg border border-brand-pink px-3 py-2 text-sm text-brand-pink hover:bg-[#FCE7F1]"
+              >
+                ดูประวัติการจอง <IconArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-            <Link
-              href="/tickets"
-              className="flex items-center gap-1 rounded-lg border border-brand-pink px-3 py-2 text-sm text-brand-pink hover:bg-[#FCE7F1]"
-            >
-              ดูประวัติการจอง <IconArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl bg-white p-3">
+                <p className="text-2xl font-bold text-brand-navy">{upcomingTickets}</p>
+                <p className="text-xs text-slate-500">กำลังดำเนินการ</p>
+              </div>
+              <div className="rounded-xl bg-white p-3">
+                <p className="text-2xl font-bold text-brand-navy">{completed}</p>
+                <p className="text-xs text-slate-500">สำเร็จแล้ว</p>
+              </div>
+              <div className="rounded-xl bg-white p-3">
+                <p className="text-2xl font-bold text-brand-navy">{cancelled}</p>
+                <p className="text-xs text-slate-500">ยกเลิก</p>
+              </div>
+            </div>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-xl bg-white p-3">
-              <p className="text-2xl font-bold text-brand-navy">{upcomingTickets}</p>
-              <p className="text-xs text-slate-500">กำลังดำเนินการ</p>
-            </div>
-            <div className="rounded-xl bg-white p-3">
-              <p className="text-2xl font-bold text-brand-navy">{completed}</p>
-              <p className="text-xs text-slate-500">สำเร็จแล้ว</p>
-            </div>
-            <div className="rounded-xl bg-white p-3">
-              <p className="text-2xl font-bold text-brand-navy">{cancelled}</p>
-              <p className="text-xs text-slate-500">ยกเลิก</p>
-            </div>
-          </div>
-        </div>
+        )}
       </section>
 
     </AppShell>
