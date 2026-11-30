@@ -3,6 +3,8 @@ import { exchangeCodeForToken, getProfile, getFriendshipStatus } from "@/lib/lin
 import { prisma } from "@/lib/prisma";
 import { signSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
+import { bookingChoice, BOOKING_COOKIE } from "@/lib/bookingChoice";
+
 export const runtime = "nodejs";
 
 // LINE redirects back here with ?code & ?state.
@@ -42,11 +44,14 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // Friend gate: friends go to the dashboard, others to the add-friend page.
-    const dest = isFriend ? `${base}/dashboard` : `${base}/add-friend`;
-    const res = NextResponse.redirect(dest);
+    const selection = new URLSearchParams(req.cookies.get(BOOKING_COOKIE)?.value);
+    const choice = bookingChoice(selection.get("concertId"), selection.get("planId"));
+    const friendPage = choice ? `/add-friend?${choice.query}` : "/add-friend";
+    const dest = isFriend ? choice?.path ?? "/dashboard" : friendPage;
+    const res = NextResponse.redirect(new URL(dest, base));
     res.cookies.set(SESSION_COOKIE, signSession(profile.userId), sessionCookieOptions);
     res.cookies.delete("line_oauth_state");
+    res.cookies.delete(BOOKING_COOKIE);
     return res;
   } catch (e) {
     console.error("LINE callback error:", e);

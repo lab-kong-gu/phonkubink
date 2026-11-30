@@ -1,4 +1,5 @@
 // Home / login landing. Server Component, so it can read the session.
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -32,6 +33,13 @@ export default async function Home() {
           แบ่งจ่ายเป็นงวด เริ่มแค่มัดจำ แจ้งบิลและส่งสลิปได้ในแชท LINE เลย
         </p>
 
+        <Link
+          href="/concerts"
+          className="mt-5 rounded-2xl bg-brand-pink px-6 py-4 text-center font-semibold text-white hover:opacity-90"
+        >
+          ดูคอนเสิร์ตที่เปิดขาย
+        </Link>
+
         <div className="mt-6 flex flex-col gap-2.5">
           <Feature bg="#FCE7F1" fg="#C13B72" Icon={IconCalendar} title="ผ่อนสบาย" desc="แบ่งจ่ายเป็นงวด ไม่ต้องจ่ายเต็ม" />
           <Feature bg="#FFE8D6" fg="#C2691C" Icon={IconBell} title="ยืนยันผ่าน LINE" desc="แจ้งบิล ส่งสลิป รับใบเสร็จ ในแชทเดียว" />
@@ -41,8 +49,8 @@ export default async function Home() {
         <div className="mt-4 rounded-2xl bg-white p-4">
           <p className="mb-3 text-[13px] font-semibold text-brand-navy">ใช้งานง่าย ๆ 3 ขั้นตอน</p>
           <ol className="flex flex-col gap-3">
-            <Step n={1} text="เข้าสู่ระบบด้วย LINE" />
-            <Step n={2} text="เลือกคอนเสิร์ตและแผนผ่อน" />
+            <Step n={1} text="เลือกคอนเสิร์ต โซน และแผนผ่อน" />
+            <Step n={2} text="เข้าสู่ระบบด้วย LINE เพื่อยืนยันการจอง" />
             <Step n={3} text="โอนมัดจำ แล้วส่งสลิปในแชท" />
           </ol>
         </div>

@@ -15,6 +15,8 @@ export default function BookingForm({
   paymentMethods,
   defaultName,
   defaultPhone,
+  signedIn,
+  requestedPlanId,
 }: {
   concertId: string;
   tiers: TierOpt[];
@@ -22,9 +24,51 @@ export default function BookingForm({
   paymentMethods: string[];
   defaultName: string;
   defaultPhone: string;
+  signedIn: boolean;
+  requestedPlanId?: string;
 }) {
   const [done, setDone] = useState(false);
   const [, startTransition] = useTransition();
+
+  const planUnavailable = !!requestedPlanId && !tiers.some((tier) =>
+    tier.plans.some((plan) => plan.id === requestedPlanId)
+  );
+  const selectedPlanId = planUnavailable ? "" : requestedPlanId;
+  const planSelect = (
+    <div>
+      <label htmlFor="booking-plan" className="mb-1 block text-sm font-medium text-brand-navy">เลือกโซน + แผนผ่อน *</label>
+      <select
+        id="booking-plan"
+        name="planId"
+        defaultValue={selectedPlanId}
+        required
+        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-pink focus:outline-none"
+      >
+        {planUnavailable && <option value="">แผนเดิมปิดรับจองแล้ว กรุณาเลือกแผนใหม่</option>}
+        {tiers.map((t) => (
+          <optgroup key={t.id} label={`${t.name} · ${t.price}`}>
+            {t.plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.weeks} อาทิตย์ · ดาวน์ {t.downAmount} + {p.weeklyAmount}/งวด
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+  );
+
+  if (!signedIn) {
+    return (
+      <form action="/api/auth/line/login" method="get" className="space-y-4 rounded-2xl border border-brand-pink/30 bg-white p-5 shadow-sm">
+        <input type="hidden" name="concertId" value={concertId} />
+        {planSelect}
+        <button type="submit" className="w-full rounded-lg bg-[#06C755] px-5 py-3 font-semibold text-white hover:opacity-90">
+          เข้าสู่ระบบด้วย LINE เพื่อจองบัตร
+        </button>
+      </form>
+    );
+  }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,24 +109,7 @@ export default function BookingForm({
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-pink focus:outline-none"
           />
         </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-brand-navy">เลือกโซน + แผนผ่อน *</label>
-          <select
-            name="planId"
-            required
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-pink focus:outline-none"
-          >
-            {tiers.map((t) => (
-              <optgroup key={t.id} label={`${t.name} · ${t.price}`}>
-                {t.plans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.weeks} อาทิตย์ · ดาวน์ {t.downAmount} + {p.weeklyAmount}/งวด
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
+        {planSelect}
 
         <div>
           <label className="mb-1 block text-sm font-medium text-brand-navy">ความถี่การผ่อน *</label>

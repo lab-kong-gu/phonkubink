@@ -18,7 +18,7 @@ export default async function Concerts() {
   });
 
   return (
-    <AppShell active="concerts">
+    <AppShell active="concerts" allowGuest>
       <h1 className="text-3xl font-extrabold text-brand-navy">คอนเสิร์ตทั้งหมด</h1>
       <p className="mt-1 text-sm text-slate-500">เลือกคอนเสิร์ตที่อยากไป แล้วผ่อนสบาย ๆ</p>
 

@@ -1,12 +1,18 @@
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/lib/session";
 
+import { bookingChoice } from "@/lib/bookingChoice";
+
 export const dynamic = "force-dynamic";
 
-export default function AddFriend() {
+export default function AddFriend({ searchParams }: {
+  searchParams: { concertId?: string | string[]; planId?: string | string[] };
+}) {
   const userId = getSessionUserId();
   if (!userId) redirect("/");
 
+  const choice = bookingChoice(searchParams.concertId, searchParams.planId);
+  const loginUrl = choice ? `/api/auth/line/login?${choice.query}` : "/api/auth/line/login";
   const basicId = process.env.LINE_OA_BASIC_ID || "";
   const addUrl = `https://line.me/R/ti/p/${encodeURIComponent(basicId)}`;
 
@@ -30,7 +36,7 @@ export default function AddFriend() {
 
       <p className="text-sm text-slate-500">เพิ่มเสร็จแล้ว กดปุ่มด้านล่างเพื่อเข้าสู่ระบบอีกครั้ง</p>
       <a
-        href="/api/auth/line/login"
+        href={loginUrl}
         className="mx-auto w-fit rounded-lg border border-slate-300 px-5 py-2 text-sm text-brand-navy hover:bg-slate-50"
       >
         เพิ่มแล้ว — ดำเนินการต่อ

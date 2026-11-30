@@ -1,4 +1,5 @@
-import { requireUser } from "@/lib/auth";
+import Link from "next/link";
+import { getCurrentUser, requireUser } from "@/lib/auth";
 import Sidebar from "./Sidebar";
 
 type NavKey = "dashboard" | "concerts" | "tickets";
@@ -7,11 +8,26 @@ type NavKey = "dashboard" | "concerts" | "tickets";
 export default async function AppShell({
   active,
   children,
+  allowGuest = false,
 }: {
   active: NavKey;
+  allowGuest?: boolean;
   children: React.ReactNode;
 }) {
-  const user = await requireUser();
+  const user = allowGuest ? await getCurrentUser() : await requireUser();
+  if (!user) {
+    return (
+      <main className="min-h-screen bg-slate-50">
+        <div className="mx-auto max-w-6xl px-5 py-6 lg:px-10 lg:py-8">
+          <Link href="/" className="mb-5 inline-flex items-center gap-2 font-semibold text-brand-navy">
+            <img src="/logo.svg" alt="" width={32} height={32} />
+            ผ่อนบัตรร้านอิ๊งค์
+          </Link>
+          {children}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">

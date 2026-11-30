@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AppShell from "../../_components/AppShell";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { baht } from "@/lib/money";
 import { fmtDate, fmtTime } from "@/lib/format";
@@ -10,8 +10,11 @@ import BookingForm from "./BookingForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function ConcertDetail({ params }: { params: { id: string } }) {
-  const user = await requireUser();
+export default async function ConcertDetail({ params, searchParams }: {
+  params: { id: string };
+  searchParams: { planId?: string | string[] };
+}) {
+  const user = await getCurrentUser();
   const concert = await prisma.concert.findUnique({
     where: { id: params.id },
     include: {
@@ -34,7 +37,7 @@ export default async function ConcertDetail({ params }: { params: { id: string }
   const hasPlans = concert.tiers.some((t) => t.plans.length > 0);
 
   return (
-    <AppShell active="concerts">
+    <AppShell active="concerts" allowGuest>
       <Link href="/concerts" className="text-sm text-slate-500 hover:underline">
         ← กลับไปหน้าคอนเสิร์ต
       </Link>
@@ -127,25 +130,29 @@ export default async function ConcertDetail({ params }: { params: { id: string }
         </div>
 
         {/* Right: purchase form */}
-        <div className="lg:col-span-1">
-          <BookingForm
-            concertId={concert.id}
-            defaultName={user.displayName ?? ""}
-            defaultPhone={user.phone ?? ""}
-            ticketMethods={concert.ticketMethods}
-            paymentMethods={concert.paymentMethods}
-            tiers={concert.tiers.map((t) => ({
-              id: t.id,
-              name: t.name,
-              price: baht(t.price),
-              downAmount: baht(t.downAmount),
-              plans: t.plans.map((p) => ({
-                id: p.id,
-                weeks: p.weeks,
-                weeklyAmount: baht(p.weeklyAmount),
-              })),
-            }))}
-          />
+        <div id="booking" className="lg:col-span-1">
+          {hasPlans && (
+            <BookingForm
+              concertId={concert.id}
+              signedIn={Boolean(user)}
+              requestedPlanId={typeof searchParams.planId === "string" ? searchParams.planId : undefined}
+              defaultName={user?.displayName ?? ""}
+              defaultPhone={user?.phone ?? ""}
+              ticketMethods={concert.ticketMethods}
+              paymentMethods={concert.paymentMethods}
+              tiers={concert.tiers.map((t) => ({
+                id: t.id,
+                name: t.name,
+                price: baht(t.price),
+                downAmount: baht(t.downAmount),
+                plans: t.plans.map((p) => ({
+                  id: p.id,
+                  weeks: p.weeks,
+                  weeklyAmount: baht(p.weeklyAmount),
+                })),
+              }))}
+            />
+          )}
         </div>
       </div>
     </AppShell>

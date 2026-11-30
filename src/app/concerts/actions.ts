@@ -20,7 +20,7 @@ export async function createOrder(formData: FormData) {
     where: { id: planId },
     include: { tier: { include: { concert: true } } },
   });
-  if (!plan || !plan.isActive || plan.tier.concertId !== concertId) {
+  if (!plan || !plan.isActive || !plan.tier.isActive || plan.tier.concert.status !== "PUBLISHED" || plan.tier.concertId !== concertId) {
     redirect(`/concerts/${concertId}`);
   }
 

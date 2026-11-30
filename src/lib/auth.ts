@@ -10,11 +10,13 @@ const getUserById = cache((lineUserId: string) =>
   prisma.user.findUnique({ where: { lineUserId } })
 );
 
-// Require a logged-in user; returns the User row.
-export async function requireUser() {
+export async function getCurrentUser() {
   const userId = getSessionUserId();
-  if (!userId) redirect("/");
-  const user = await getUserById(userId);
+  return userId ? getUserById(userId) : null;
+}
+
+export async function requireUser() {
+  const user = await getCurrentUser();
   if (!user) redirect("/");
   return user;
 }
